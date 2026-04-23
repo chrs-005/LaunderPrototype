@@ -1,0 +1,1872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Launder — B2B Laundry Coordination Platform</title>
+<style>
+  /* ============ DESIGN TOKENS ============ */
+  :root{
+    --bg:#F4F6F8;
+    --surface:#FFFFFF;
+    --surface-2:#F8FAFC;
+    --border:#E5E9EE;
+    --border-strong:#D6DCE3;
+    --text:#0F172A;
+    --text-muted:#64748B;
+    --text-soft:#94A3B8;
+    --primary:#0E7C75;
+    --primary-dark:#075E59;
+    --primary-soft:#E6F5F3;
+    --accent:#1E3A8A;
+    --success:#15803D;
+    --success-soft:#DCFCE7;
+    --warning:#B45309;
+    --warning-soft:#FEF3C7;
+    --danger:#B91C1C;
+    --danger-soft:#FEE2E2;
+    --info:#1D4ED8;
+    --info-soft:#DBEAFE;
+    --purple:#6D28D9;
+    --purple-soft:#EDE9FE;
+    --shadow-sm:0 1px 2px rgba(15,23,42,0.04), 0 1px 1px rgba(15,23,42,0.03);
+    --shadow:0 1px 3px rgba(15,23,42,0.06), 0 4px 10px rgba(15,23,42,0.05);
+    --shadow-lg:0 8px 24px rgba(15,23,42,0.10);
+    --radius:10px;
+    --radius-lg:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+    font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+  button{font-family:inherit;cursor:pointer;border:none;background:none}
+  a{color:inherit;text-decoration:none}
+  .hidden{display:none !important}
+
+  /* ============ LAYOUT ============ */
+  .app{display:grid;grid-template-rows:60px 1fr;height:100vh;overflow:hidden}
+  .topbar{display:flex;align-items:center;justify-content:space-between;
+    padding:0 24px;background:var(--surface);border-bottom:1px solid var(--border);z-index:10}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;color:var(--text)}
+  .brand-mark{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,var(--primary),var(--accent));
+    display:flex;align-items:center;justify-content:center;color:white;font-weight:800}
+  .brand-tag{font-size:11px;font-weight:500;color:var(--text-muted);margin-left:4px}
+
+  .top-actions{display:flex;align-items:center;gap:10px}
+  .view-toggle{display:flex;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:3px}
+  .view-toggle button{padding:6px 14px;font-size:13px;font-weight:600;color:var(--text-muted);border-radius:6px;transition:all .15s}
+  .view-toggle button.active{background:var(--surface);color:var(--text);box-shadow:var(--shadow-sm)}
+  .view-toggle button:hover:not(.active){color:var(--text)}
+
+  .icon-btn{width:36px;height:36px;display:flex;align-items:center;justify-content:center;
+    border-radius:8px;color:var(--text-muted);position:relative;transition:all .15s}
+  .icon-btn:hover{background:var(--surface-2);color:var(--text)}
+  .badge{position:absolute;top:4px;right:4px;background:var(--danger);color:white;
+    font-size:10px;font-weight:700;min-width:16px;height:16px;border-radius:8px;
+    display:flex;align-items:center;justify-content:center;padding:0 4px}
+
+  .surge-btn{padding:8px 14px;background:linear-gradient(135deg,#DC2626,#9A1A1A);
+    color:white;border-radius:8px;font-weight:600;font-size:13px;display:flex;align-items:center;gap:6px;
+    box-shadow:0 2px 6px rgba(220,38,38,0.25);transition:all .2s}
+  .surge-btn:hover{transform:translateY(-1px);box-shadow:0 4px 10px rgba(220,38,38,0.35)}
+  .surge-btn.spent{opacity:0.5;cursor:not-allowed}
+
+  .user-chip{display:flex;align-items:center;gap:8px;padding:4px 10px 4px 4px;
+    border-radius:30px;background:var(--surface-2);border:1px solid var(--border)}
+  .avatar{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#475569,#1E293B);
+    color:white;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+  .user-name{font-size:13px;font-weight:600}
+
+  .main{display:grid;grid-template-columns:220px 1fr;height:calc(100vh - 60px);overflow:hidden}
+  .sidebar{background:var(--surface);border-right:1px solid var(--border);padding:18px 12px;overflow-y:auto}
+  .nav-label{font-size:11px;font-weight:700;color:var(--text-soft);text-transform:uppercase;letter-spacing:.5px;
+    padding:0 12px;margin:14px 0 6px}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;color:var(--text-muted);
+    font-weight:600;font-size:13.5px;margin-bottom:2px;cursor:pointer;transition:all .12s;width:100%;text-align:left}
+  .nav-item:hover{background:var(--surface-2);color:var(--text)}
+  .nav-item.active{background:var(--primary-soft);color:var(--primary-dark)}
+  .nav-item .nav-count{margin-left:auto;font-size:11px;background:var(--surface-2);padding:2px 7px;border-radius:10px;
+    color:var(--text-muted);font-weight:700}
+  .nav-item.active .nav-count{background:var(--primary);color:white}
+
+  .content{overflow-y:auto;padding:24px 28px 60px}
+  .page-head{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px}
+  .page-title{font-size:22px;font-weight:700;margin:0}
+  .page-sub{color:var(--text-muted);font-size:13.5px;margin-top:3px}
+
+  /* ============ CARDS ============ */
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-sm)}
+  .card-pad{padding:18px}
+  .card-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--border)}
+  .card-title{font-size:14px;font-weight:700;margin:0}
+  .card-sub{font-size:12px;color:var(--text-muted)}
+
+  .grid{display:grid;gap:16px}
+  .grid-2{grid-template-columns:repeat(2,1fr)}
+  .grid-3{grid-template-columns:repeat(3,1fr)}
+  .grid-4{grid-template-columns:repeat(4,1fr)}
+  .grid-5{grid-template-columns:repeat(5,1fr)}
+  @media(max-width:1100px){.grid-4,.grid-5{grid-template-columns:repeat(2,1fr)}}
+
+  /* ============ KPI ============ */
+  .kpi{padding:16px 18px}
+  .kpi-label{font-size:12px;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.3px}
+  .kpi-value{font-size:26px;font-weight:700;margin-top:6px;line-height:1}
+  .kpi-trend{font-size:12px;margin-top:8px;display:flex;align-items:center;gap:4px}
+  .trend-up{color:var(--success)}
+  .trend-down{color:var(--danger)}
+  .trend-flat{color:var(--text-muted)}
+  .kpi-icon{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;margin-bottom:10px}
+
+  /* ============ STATUS PILLS ============ */
+  .pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:20px;font-size:11.5px;
+    font-weight:600;border:1px solid transparent;white-space:nowrap}
+  .pill-dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+  .pill.received{background:#F1F5F9;color:#475569;border-color:#E2E8F0}
+  .pill.sorting{background:var(--info-soft);color:var(--info);border-color:#BFDBFE}
+  .pill.washing{background:#CFFAFE;color:#0E7490;border-color:#A5F3FC}
+  .pill.drying{background:#FEF3C7;color:#B45309;border-color:#FDE68A}
+  .pill.folding,.pill.packing,.pill.folding-packing{background:var(--purple-soft);color:var(--purple);border-color:#DDD6FE}
+  .pill.ready{background:#D1FAE5;color:#047857;border-color:#A7F3D0}
+  .pill.completed{background:var(--success-soft);color:var(--success);border-color:#86EFAC}
+  .pill.in-transit{background:#E0E7FF;color:#3730A3;border-color:#C7D2FE}
+  .pill.delayed{background:var(--danger-soft);color:var(--danger);border-color:#FECACA}
+  .pill.urgent{background:var(--danger-soft);color:var(--danger);border-color:#FECACA}
+  .pill.normal{background:#F1F5F9;color:#475569;border-color:#E2E8F0}
+  .pill.high{background:var(--warning-soft);color:var(--warning);border-color:#FDE68A}
+
+  /* ============ TABLES ============ */
+  table{width:100%;border-collapse:collapse}
+  thead th{font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--text-muted);font-weight:700;
+    text-align:left;padding:10px 14px;background:var(--surface-2);border-bottom:1px solid var(--border)}
+  tbody td{padding:12px 14px;border-bottom:1px solid var(--border);font-size:13px}
+  tbody tr:last-child td{border-bottom:none}
+  tbody tr:hover{background:var(--surface-2);cursor:pointer}
+  .table-wrap{overflow:hidden;border-radius:var(--radius-lg)}
+
+  /* ============ BUTTONS ============ */
+  .btn{padding:7px 14px;border-radius:8px;font-weight:600;font-size:13px;display:inline-flex;align-items:center;
+    gap:6px;border:1px solid transparent;transition:all .15s}
+  .btn-primary{background:var(--primary);color:white}
+  .btn-primary:hover{background:var(--primary-dark)}
+  .btn-secondary{background:var(--surface);border-color:var(--border-strong);color:var(--text)}
+  .btn-secondary:hover{background:var(--surface-2)}
+  .btn-danger{background:var(--danger);color:white}
+  .btn-success{background:var(--success);color:white}
+  .btn-ghost{color:var(--text-muted)}
+  .btn-ghost:hover{background:var(--surface-2);color:var(--text)}
+  .btn-sm{padding:5px 10px;font-size:12px}
+
+  /* ============ NOTIFICATIONS PANEL ============ */
+  .notif-panel{position:absolute;top:52px;right:24px;width:380px;max-height:520px;background:var(--surface);
+    border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-lg);z-index:50;
+    overflow:hidden;display:flex;flex-direction:column;animation:slideDown .18s ease}
+  @keyframes slideDown{from{transform:translateY(-6px);opacity:0}to{transform:translateY(0);opacity:1}}
+  .notif-list{overflow-y:auto;flex:1}
+  .notif{display:flex;gap:10px;padding:12px 14px;border-bottom:1px solid var(--border);align-items:flex-start}
+  .notif:hover{background:var(--surface-2)}
+  .notif-icon{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .notif-body{flex:1;min-width:0}
+  .notif-title{font-weight:600;font-size:13px}
+  .notif-msg{font-size:12px;color:var(--text-muted);margin-top:2px}
+  .notif-time{font-size:11px;color:var(--text-soft);margin-top:4px}
+  .notif.unread .notif-title::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;
+    background:var(--primary);margin-right:6px;vertical-align:middle}
+
+  /* ============ TOAST ============ */
+  .toast-stack{position:fixed;bottom:20px;right:20px;display:flex;flex-direction:column-reverse;gap:8px;z-index:100;max-width:340px}
+  .toast{background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--primary);
+    border-radius:10px;padding:12px 14px;box-shadow:var(--shadow-lg);animation:slideIn .25s ease;
+    display:flex;align-items:flex-start;gap:10px}
+  @keyframes slideIn{from{transform:translateX(20px);opacity:0}to{transform:translateX(0);opacity:1}}
+  .toast.success{border-left-color:var(--success)}
+  .toast.warning{border-left-color:var(--warning)}
+  .toast.danger{border-left-color:var(--danger)}
+  .toast-title{font-weight:700;font-size:13px}
+  .toast-msg{font-size:12px;color:var(--text-muted);margin-top:2px}
+
+  /* ============ MODAL ============ */
+  .modal-bg{position:fixed;inset:0;background:rgba(15,23,42,0.45);z-index:60;display:flex;
+    align-items:center;justify-content:center;padding:20px;animation:fade .15s}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  .modal{background:var(--surface);border-radius:var(--radius-lg);width:100%;max-width:560px;
+    max-height:85vh;overflow:auto;box-shadow:var(--shadow-lg)}
+  .modal-head{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--border)}
+  .modal-title{font-size:16px;font-weight:700;margin:0}
+  .modal-body{padding:18px 20px}
+  .modal-foot{display:flex;justify-content:flex-end;gap:8px;padding:14px 20px;border-top:1px solid var(--border)}
+
+  /* ============ FORMS ============ */
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.3px}
+  .field input, .field select, .field textarea{width:100%;padding:9px 12px;border:1px solid var(--border-strong);
+    border-radius:8px;font-size:13.5px;font-family:inherit;background:var(--surface);color:var(--text)}
+  .field input:focus,.field select:focus,.field textarea:focus{outline:2px solid var(--primary-soft);border-color:var(--primary)}
+  .field textarea{min-height:80px;resize:vertical}
+
+  /* ============ PROGRESS / WORKFLOW ============ */
+  .workflow{display:flex;align-items:center;gap:0;margin:14px 0}
+  .wf-step{flex:1;display:flex;flex-direction:column;align-items:center;position:relative}
+  .wf-dot{width:26px;height:26px;border-radius:50%;background:var(--border);color:var(--text-soft);
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;z-index:1;border:2px solid var(--surface)}
+  .wf-step.done .wf-dot{background:var(--primary);color:white}
+  .wf-step.current .wf-dot{background:var(--primary);color:white;box-shadow:0 0 0 4px var(--primary-soft)}
+  .wf-step.current .wf-dot::after{content:"";position:absolute;width:34px;height:34px;border-radius:50%;
+    border:2px solid var(--primary);opacity:0.4;animation:pulse 1.5s infinite}
+  @keyframes pulse{0%{transform:scale(.95);opacity:.6}70%{transform:scale(1.3);opacity:0}100%{opacity:0}}
+  .wf-step::before{content:"";position:absolute;top:13px;left:-50%;right:50%;height:2px;background:var(--border);z-index:0}
+  .wf-step:first-child::before{display:none}
+  .wf-step.done::before{background:var(--primary)}
+  .wf-label{font-size:11px;color:var(--text-muted);font-weight:600;margin-top:6px;text-align:center}
+  .wf-step.done .wf-label, .wf-step.current .wf-label{color:var(--text)}
+
+  /* ============ MISC ============ */
+  .progress{height:6px;background:var(--surface-2);border-radius:99px;overflow:hidden}
+  .progress > span{display:block;height:100%;background:var(--primary);border-radius:99px;transition:width .4s}
+  .progress.warn > span{background:var(--warning)}
+  .progress.danger > span{background:var(--danger)}
+  .row{display:flex;gap:8px;align-items:center}
+  .between{display:flex;justify-content:space-between;align-items:center}
+  .stack{display:flex;flex-direction:column;gap:4px}
+  .label-tiny{font-size:11px;color:var(--text-soft);text-transform:uppercase;letter-spacing:.3px;font-weight:600}
+  .text-muted{color:var(--text-muted)}
+  .text-soft{color:var(--text-soft)}
+  .mb-12{margin-bottom:12px}.mb-16{margin-bottom:16px}.mb-20{margin-bottom:20px}.mt-12{margin-top:12px}
+  .ml-auto{margin-left:auto}
+  .scroll-y{overflow-y:auto}
+
+  /* Bar chart */
+  .bars{display:flex;align-items:flex-end;gap:8px;height:160px;padding:8px 0}
+  .bar{flex:1;background:linear-gradient(180deg,var(--primary),var(--primary-dark));border-radius:6px 6px 0 0;
+    position:relative;min-width:18px;transition:height .4s}
+  .bar.warn{background:linear-gradient(180deg,#F59E0B,#B45309)}
+  .bar.danger{background:linear-gradient(180deg,#EF4444,#B91C1C)}
+  .bar-label{position:absolute;bottom:-22px;left:0;right:0;text-align:center;font-size:11px;color:var(--text-muted)}
+  .bar-val{position:absolute;top:-18px;left:0;right:0;text-align:center;font-size:11px;font-weight:700;color:var(--text)}
+
+  /* Donut/util ring */
+  .ring{--p:75;--c:var(--primary);width:120px;height:120px;border-radius:50%;
+    background:conic-gradient(var(--c) calc(var(--p)*1%),var(--surface-2) 0);display:flex;align-items:center;justify-content:center;position:relative}
+  .ring::after{content:"";position:absolute;inset:14px;border-radius:50%;background:var(--surface)}
+  .ring > span{position:relative;z-index:1;font-size:22px;font-weight:700}
+
+  /* Shortage / inventory rows */
+  .inv-row{display:grid;grid-template-columns:1fr 70px 90px 90px;gap:12px;align-items:center;
+    padding:10px 0;border-bottom:1px solid var(--border)}
+  .inv-row:last-child{border-bottom:none}
+  .inv-name{font-weight:600;font-size:13px}
+  .inv-meta{font-size:12px;color:var(--text-muted)}
+
+  /* Alert banner */
+  .alert{display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:10px;font-size:13px;font-weight:500}
+  .alert.danger{background:var(--danger-soft);color:var(--danger);border:1px solid #FECACA}
+  .alert.warning{background:var(--warning-soft);color:var(--warning);border:1px solid #FDE68A}
+  .alert.success{background:var(--success-soft);color:var(--success);border:1px solid #86EFAC}
+
+  /* Activity log */
+  .log{position:relative;padding-left:18px}
+  .log::before{content:"";position:absolute;top:6px;bottom:6px;left:5px;width:2px;background:var(--border)}
+  .log-item{position:relative;padding-bottom:14px}
+  .log-item::before{content:"";position:absolute;left:-17px;top:5px;width:10px;height:10px;border-radius:50%;
+    background:var(--primary);border:2px solid var(--surface);box-shadow:0 0 0 1px var(--border)}
+  .log-time{font-size:11px;color:var(--text-soft)}
+  .log-text{font-size:13px;margin-top:2px}
+
+  svg.icon{width:18px;height:18px;display:inline-block;vertical-align:middle}
+  .clickable{cursor:pointer}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ============ TOP BAR ============ -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">L</div>
+      <span>Launder</span>
+      <span class="brand-tag">B2B Laundry Coordination</span>
+    </div>
+    <div class="top-actions">
+      <div class="view-toggle">
+        <button id="view-laundry" class="active" onclick="setView('laundry')">Laundry side</button>
+        <button id="view-hotel" onclick="setView('hotel')">Hospitality side</button>
+        <button id="view-split" onclick="setView('split')">Split view</button>
+      </div>
+      <button class="surge-btn" id="surge-btn" onclick="triggerSurge()">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>
+        Trigger surge demo
+      </button>
+      <button class="icon-btn" onclick="toggleNotif()" id="bell-btn">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+        <span id="notif-badge" class="badge">3</span>
+      </button>
+      <div class="user-chip">
+        <div class="avatar" id="user-avatar">CW</div>
+        <span class="user-name" id="user-name">Crystal Wash</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============ NOTIFICATIONS PANEL ============ -->
+  <div id="notif-panel" class="notif-panel hidden">
+    <div class="card-head">
+      <div>
+        <div class="card-title">Notifications</div>
+        <div class="card-sub" id="notif-context">Crystal Wash Industrial</div>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="markAllRead()">Mark all read</button>
+    </div>
+    <div class="notif-list" id="notif-list"></div>
+  </div>
+
+  <!-- ============ MAIN ============ -->
+  <div class="main">
+    <aside class="sidebar" id="sidebar"></aside>
+    <main class="content" id="content"></main>
+  </div>
+</div>
+
+<!-- toast & modal containers -->
+<div class="toast-stack" id="toast-stack"></div>
+<div id="modal-root"></div>
+
+<script>
+/* ====================================================================
+   SAMPLE DATA — realistic hotels, laundry, linen, orders
+==================================================================== */
+
+const HOTELS = [
+  { id:'h1', name:'Grand Plaza Beirut', rooms:182, occupancy:0.78, color:'#1E40AF' },
+  { id:'h2', name:'Le Marin Resort',    rooms:96,  occupancy:0.92, color:'#0E7C75' },
+  { id:'h3', name:'Cedar Suites',       rooms:140, occupancy:0.65, color:'#7C2D12' },
+  { id:'h4', name:'Harborview Hotel',   rooms:218, occupancy:0.83, color:'#6D28D9' },
+  { id:'h5', name:'Maple Lodge Downtown',rooms:72, occupancy:0.71, color:'#B45309' },
+];
+
+const LAUNDRY = {
+  name: 'Crystal Wash Industrial',
+  washers: 8, washersInUse: 6,
+  dryers: 6,  dryersInUse:  4,
+  staffOnShift: 9, staffTotal: 12,
+  capacityKgPerHr: 180,
+  loadKgPerHr: 142,
+};
+
+const STATUSES = ['received','sorting','washing','drying','folding/packing','ready','in-transit','completed'];
+const STATUS_LABELS = {
+  received:'Received', sorting:'Sorting', washing:'Washing', drying:'Drying',
+  'folding/packing':'Folding/Packing', ready:'Ready for dispatch',
+  'in-transit':'In transit', completed:'Completed'
+};
+const STATUS_FLOW_LAUNDRY = ['received','sorting','washing','drying','folding/packing','ready','completed'];
+const STATUS_FLOW_HOTEL   = ['received','sorting','washing','drying','folding/packing','ready','in-transit','completed'];
+
+const LINEN_CATEGORIES = [
+  { id:'king',  name:'King Sheet Set',     unit:'set' },
+  { id:'queen', name:'Queen Sheet Set',    unit:'set' },
+  { id:'pillow',name:'Pillowcases',        unit:'pcs' },
+  { id:'bath',  name:'Bath Towels',        unit:'pcs' },
+  { id:'hand',  name:'Hand Towels',        unit:'pcs' },
+  { id:'face',  name:'Face Cloths',        unit:'pcs' },
+  { id:'duvet', name:'Duvets',             unit:'pcs' },
+  { id:'mat',   name:'Bath Mats',          unit:'pcs' },
+  { id:'table', name:'Table Linen',        unit:'pcs' },
+  { id:'napkin',name:'Napkins',            unit:'pcs' },
+];
+
+// Laundry-side inventory (consumables + stock waiting in clean storage)
+const LAUNDRY_CONSUMABLES = [
+  { name:'Detergent (industrial)', stock: 220, unit:'L',  reorder: 80,  burnPerDay: 14 },
+  { name:'Bleach',                 stock: 95,  unit:'L',  reorder: 40,  burnPerDay: 6 },
+  { name:'Fabric softener',        stock: 64,  unit:'L',  reorder: 30,  burnPerDay: 5 },
+  { name:'Stain remover',          stock: 18,  unit:'L',  reorder: 25,  burnPerDay: 2 },
+  { name:'Packing wraps',          stock: 410, unit:'pcs',reorder: 200, burnPerDay: 60 },
+];
+
+// Hotel-side inventory (per current selected hotel)
+function makeHotelInventory(){
+  return [
+    { id:'king',  clean: 92,  inUse: 70, sent: 40, expectedBack: 38, par: 220, shortage:false },
+    { id:'queen', clean: 64,  inUse: 95, sent: 30, expectedBack: 28, par: 200, shortage:false },
+    { id:'pillow',clean:340,  inUse:380, sent:120, expectedBack:115, par: 900, shortage:false },
+    { id:'bath',  clean:120,  inUse:300, sent:160, expectedBack:158, par: 650, shortage:true  },
+    { id:'hand',  clean:180,  inUse:240, sent: 90, expectedBack: 88, par: 540, shortage:false },
+    { id:'face',  clean: 95,  inUse:140, sent: 50, expectedBack: 50, par: 320, shortage:false },
+    { id:'duvet', clean: 38,  inUse: 55, sent: 12, expectedBack: 12, par: 110, shortage:false },
+    { id:'mat',   clean: 48,  inUse: 80, sent: 22, expectedBack: 22, par: 170, shortage:false },
+    { id:'table', clean: 72,  inUse: 30, sent: 18, expectedBack: 18, par: 140, shortage:false },
+    { id:'napkin',clean:240,  inUse:120, sent: 60, expectedBack: 60, par: 480, shortage:false },
+  ];
+}
+
+// Generate orders
+let ORDER_COUNTER = 1042;
+function makeOrder(hotel, status, urgency, items, ageMin){
+  const id = 'ORD-' + (ORDER_COUNTER++);
+  const totalKg = items.reduce((s,i)=>s+i.qty*1.2,0);
+  const baseEta = 240; // 4h base
+  const urgFactor = urgency==='urgent' ? 0.6 : urgency==='high' ? 0.85 : 1;
+  return {
+    id, hotelId:hotel.id, hotelName:hotel.name,
+    status, urgency,
+    items, totalKg: Math.round(totalKg*10)/10,
+    receivedAt: Date.now() - ageMin*60*1000,
+    etaMin: Math.round(baseEta * urgFactor - ageMin*0.6),
+    delayed: false,
+    notes: '',
+    history:[{ ts: Date.now() - ageMin*60*1000, status:'received', actor:'system' }]
+  };
+}
+
+let ORDERS = [
+  makeOrder(HOTELS[0],'washing','normal',     [{cat:'king',qty:60},{cat:'pillow',qty:120},{cat:'bath',qty:140}], 95),
+  makeOrder(HOTELS[1],'sorting','high',       [{cat:'queen',qty:48},{cat:'bath',qty:90},{cat:'duvet',qty:18}], 30),
+  makeOrder(HOTELS[2],'folding/packing','normal',[{cat:'king',qty:42},{cat:'hand',qty:80},{cat:'face',qty:60}], 180),
+  makeOrder(HOTELS[3],'drying','urgent',      [{cat:'bath',qty:120},{cat:'mat',qty:40},{cat:'pillow',qty:90}], 60),
+  makeOrder(HOTELS[4],'received','normal',    [{cat:'queen',qty:28},{cat:'napkin',qty:60},{cat:'table',qty:18}], 8),
+  makeOrder(HOTELS[0],'ready','normal',       [{cat:'king',qty:32},{cat:'duvet',qty:12}], 220),
+  makeOrder(HOTELS[3],'in-transit','normal',  [{cat:'bath',qty:80},{cat:'face',qty:40}], 280),
+  makeOrder(HOTELS[1],'completed','normal',   [{cat:'queen',qty:20},{cat:'pillow',qty:60}], 360),
+  makeOrder(HOTELS[2],'completed','normal',   [{cat:'king',qty:25},{cat:'bath',qty:45}], 540),
+];
+// Mark one delayed
+ORDERS[3].delayed = true;
+ORDERS[3].etaMin = -25; // overdue
+
+// Build status history retroactively for visual progress
+function buildHistory(o){
+  const flow = STATUS_FLOW_LAUNDRY;
+  const idx = flow.indexOf(o.status === 'in-transit' ? 'completed' : o.status);
+  const start = o.receivedAt;
+  const stepGap = Math.max(15, 60 - idx*5) * 60*1000 / Math.max(1,idx);
+  o.history = [];
+  for (let i=0; i<=idx; i++){
+    o.history.push({ ts: start + i*stepGap, status: flow[i], actor: i===0 ? 'system' : ['Lina','Karim','Reem','Joud'][i%4] });
+  }
+}
+ORDERS.forEach(buildHistory);
+
+// Notifications store — separate streams per side
+const NOTIFICATIONS = {
+  laundry: [
+    { id:'n1', type:'order',   title:'New order received', msg:'Maple Lodge Downtown · 106 items · Normal priority', time:'just now', unread:true,  icon:'package', color:'info' },
+    { id:'n2', type:'urgent',  title:'Urgent request',    msg:'Harborview Hotel marked ORD-1045 as urgent (event tonight)', time:'12 min ago', unread:true, icon:'zap', color:'danger' },
+    { id:'n3', type:'completed',title:'Job completed',    msg:'ORD-1047 dispatched to Le Marin Resort', time:'48 min ago', unread:true, icon:'check', color:'success' },
+    { id:'n4', type:'system',  title:'Capacity alert',    msg:'Washer #4 finishes in 6 min — queue 3 orders waiting', time:'1 hr ago', unread:false, icon:'gauge', color:'warning' },
+  ],
+  hotel: [
+    { id:'h1', type:'process', title:'Laundry in process', msg:'ORD-1042 is now in washing · ETA 2h 35m', time:'15 min ago', unread:true, icon:'refresh', color:'info' },
+    { id:'h2', type:'delayed', title:'Order delayed',      msg:'ORD-1045 (urgent) — expected 25 min late', time:'30 min ago', unread:true, icon:'clock', color:'warning' },
+    { id:'h3', type:'returned',title:'Linen returned',     msg:'ORD-1047 (Le Marin Resort) delivered · 80 items', time:'48 min ago', unread:true, icon:'check', color:'success' },
+  ]
+};
+
+/* ====================================================================
+   STATE
+==================================================================== */
+let view = 'laundry';   // 'laundry' | 'hotel'
+let page = 'dashboard';
+let activeHotel = HOTELS[0]; // hotel-side context
+let hotelInventory = makeHotelInventory();
+let surgeFired = false;
+
+/* ====================================================================
+   NAV CONFIG
+==================================================================== */
+const NAV = {
+  laundry: [
+    { id:'dashboard', label:'Dashboard',   icon:'grid' },
+    { id:'orders',    label:'Orders',      icon:'list', count:()=>ORDERS.filter(o=>!['completed','in-transit'].includes(o.status)).length },
+    { id:'inventory', label:'Inventory',   icon:'box' },
+    { id:'stats',     label:'Statistics',  icon:'chart' },
+    { id:'planner',   label:'Shift planner',icon:'user' },
+    { id:'history',   label:'Order history',icon:'clock' },
+    { id:'notif',     label:'Notifications',icon:'bell', count:()=>NOTIFICATIONS.laundry.filter(n=>n.unread).length },
+  ],
+  hotel: [
+    { id:'dashboard', label:'Dashboard',   icon:'grid' },
+    { id:'orders',    label:'My orders',   icon:'list', count:()=>ORDERS.filter(o=>o.hotelId===activeHotel.id && o.status!=='completed').length },
+    { id:'inventory', label:'Inventory',   icon:'box' },
+    { id:'request',   label:'Requests',    icon:'plus' },
+    { id:'forecast',  label:'Forecast',    icon:'trend' },
+    { id:'history',   label:'Order history',icon:'clock' },
+    { id:'notif',     label:'Notifications',icon:'bell', count:()=>NOTIFICATIONS.hotel.filter(n=>n.unread).length },
+  ],
+};
+
+/* ====================================================================
+   ICONS
+==================================================================== */
+const ICONS = {
+  grid:'<path d="M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z"/>',
+  list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  box: '<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.27 6.96L12 12.01l8.73-5.05M12 22.08V12"/>',
+  chart:'<path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 5-5"/>',
+  clock:'<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+  bell:'<path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
+  plus:'<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/>',
+  trend:'<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
+  package:'<path d="M16.5 9.4l-9-5.19M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16zM3.27 6.96L12 12.01l8.73-5.05M12 22.08V12"/>',
+  zap:'<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+  check:'<polyline points="20 6 9 17 4 12"/>',
+  refresh:'<polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>',
+  gauge:'<path d="M12 12L8 8M2 12a10 10 0 0 1 20 0"/><circle cx="12" cy="12" r="10"/>',
+  warning:'<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+  user:'<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+};
+function svgIcon(name, opts={}){
+  const stroke = opts.stroke || 'currentColor';
+  const sw = opts.sw || 2;
+  const fill = (name==='zap') ? stroke : 'none';
+  return `<svg class="icon" viewBox="0 0 24 24" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]||''}</svg>`;
+}
+
+/* ====================================================================
+   RENDER — sidebar
+==================================================================== */
+function renderSidebar(){
+  const nav = NAV[view];
+  const html = nav.map(it => {
+    const count = it.count ? it.count() : null;
+    const countHtml = count!=null && count>0 ? `<span class="nav-count">${count}</span>`:'';
+    return `<button class="nav-item ${page===it.id?'active':''}" onclick="setPage('${it.id}')">
+      ${svgIcon(it.icon)} <span>${it.label}</span> ${countHtml}
+    </button>`;
+  }).join('');
+  document.getElementById('sidebar').innerHTML =
+    `<div class="nav-label">${view==='laundry'?'Laundry':'Hospitality'}</div>${html}`;
+}
+
+/* ====================================================================
+   RENDER — content
+==================================================================== */
+function renderContent(){
+  const root = document.getElementById('content');
+  const map = {
+    laundry: {
+      dashboard: laundryDashboard, orders: laundryOrders, inventory: laundryInventory,
+      stats: laundryStats, planner: laundryPlanner, history: orderHistory, notif: notificationsPage
+    },
+    split: { dashboard: splitView },
+    hotel: {
+      dashboard: hotelDashboard, orders: hotelOrders, inventory: hotelInventoryPage,
+      request: hotelRequest, forecast: hotelForecast, history: orderHistory, notif: notificationsPage
+    }
+  };
+  root.innerHTML = (map[view][page] || (()=>'<div>Coming soon</div>'))();
+}
+
+/* ====================================================================
+   PAGE BUILDERS — LAUNDRY SIDE
+==================================================================== */
+function laundryDashboard(){
+  const active = ORDERS.filter(o => !['completed'].includes(o.status));
+  const delayed = ORDERS.filter(o => o.delayed);
+  const urgent = ORDERS.filter(o => o.urgency==='urgent' && o.status!=='completed');
+  const queue = ORDERS.filter(o => ['received','sorting'].includes(o.status));
+  const inProgress = ORDERS.filter(o => ['washing','drying','folding/packing'].includes(o.status));
+
+  const utilWashers = Math.round((LAUNDRY.washersInUse/LAUNDRY.washers)*100);
+  const utilDryers  = Math.round((LAUNDRY.dryersInUse/LAUNDRY.dryers)*100);
+  const utilStaff   = Math.round((LAUNDRY.staffOnShift/LAUNDRY.staffTotal)*100);
+  const utilLoad    = Math.round((LAUNDRY.loadKgPerHr/LAUNDRY.capacityKgPerHr)*100);
+
+  const surgeBanner = surgeFired ? `
+    <div class="alert danger mb-16">
+      ${svgIcon('warning')}
+      <div><strong>Surge in progress.</strong> Harborview Hotel created 3 urgent orders + spike from Grand Plaza event. Re-allocate staff and prioritize washers.</div>
+    </div>` : '';
+
+  return `
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Operations dashboard</h1>
+      <div class="page-sub">${LAUNDRY.name} · Live ops view · ${nowLabel()}</div>
+    </div>
+    <div class="row">
+      <button class="btn btn-secondary" onclick="setPage('orders')">${svgIcon('list')} View all orders</button>
+    </div>
+  </div>
+  ${surgeBanner}
+
+  <div class="grid grid-4 mb-16">
+    ${kpi('Active orders', active.length, '+'+(surgeFired?5:2)+' today', 'up', 'list', 'var(--info)')}
+    ${kpi('In progress',  inProgress.length, 'across washing / drying / folding','flat','refresh','var(--primary)')}
+    ${kpi('Delayed',      delayed.length, delayed.length>0?'1 overdue 25 min':'on schedule', delayed.length>0?'down':'flat','warning','var(--warning)')}
+    ${kpi('Urgent queue', urgent.length, urgent.length>0?'requires priority':'clear', urgent.length>0?'down':'flat','zap','var(--danger)')}
+  </div>
+
+  <div class="card mb-16" style="background:linear-gradient(135deg,var(--primary-soft),var(--surface));border:1px solid #B7E0DB">
+    <div class="card-pad" style="display:grid;grid-template-columns:auto 1fr auto;gap:20px;align-items:center">
+      <div class="kpi-icon" style="background:var(--primary);color:white;width:44px;height:44px">${svgIcon('trend')}</div>
+      <div>
+        <div class="label-tiny" style="color:var(--primary-dark)">Month-to-date savings</div>
+        <div style="display:flex;gap:22px;margin-top:6px;flex-wrap:wrap">
+          <div><strong style="font-size:20px">$3,240</strong><div class="text-muted" style="font-size:12px">saved in overtime</div></div>
+          <div><strong style="font-size:20px">4</strong><div class="text-muted" style="font-size:12px">turnaround penalties avoided</div></div>
+          <div><strong style="font-size:20px">12.4 hrs</strong><div class="text-muted" style="font-size:12px">idle time reclaimed</div></div>
+          <div><strong style="font-size:20px">94.2%</strong><div class="text-muted" style="font-size:12px">on-time rate (+1.8 pp)</div></div>
+        </div>
+      </div>
+      <button class="btn btn-secondary btn-sm" onclick="setPage('stats')">See breakdown →</button>
+    </div>
+  </div>
+
+  <div class="grid grid-3 mb-16">
+    <div class="card card-pad">
+      <div class="between mb-12"><div class="card-title">Capacity utilization</div><span class="text-muted" style="font-size:12px">live</span></div>
+      ${utilRow('Washers', utilWashers, `${LAUNDRY.washersInUse}/${LAUNDRY.washers} in use`)}
+      ${utilRow('Dryers',  utilDryers,  `${LAUNDRY.dryersInUse}/${LAUNDRY.dryers} in use`)}
+      ${utilRow('Staff',   utilStaff,   `${LAUNDRY.staffOnShift}/${LAUNDRY.staffTotal} on shift`)}
+      ${utilRow('Workload',utilLoad,    `${LAUNDRY.loadKgPerHr} / ${LAUNDRY.capacityKgPerHr} kg per hour`)}
+    </div>
+    <div class="card">
+      <div class="card-head"><div class="card-title">Queue</div><span class="text-muted" style="font-size:12px">${queue.length} waiting</span></div>
+      <div class="card-pad" style="padding-top:8px">
+        ${queue.slice(0,5).map(o => `
+          <div class="between" style="padding:8px 0;border-bottom:1px solid var(--border)">
+            <div>
+              <div style="font-weight:600">${o.id} · ${o.hotelName}</div>
+              <div class="text-muted" style="font-size:12px">${o.items.reduce((s,i)=>s+i.qty,0)} items · ${o.totalKg} kg · ${o.status}</div>
+            </div>
+            <span class="pill ${o.urgency==='urgent'?'urgent':o.urgency==='high'?'high':'normal'}">${o.urgency}</span>
+          </div>`).join('') || '<div class="text-muted">No orders waiting</div>'}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div class="card-title">ETAs (live)</div><span class="text-muted" style="font-size:12px">based on queue + load</span></div>
+      <div class="card-pad" style="padding-top:8px">
+        ${ORDERS.filter(o=>!['completed','in-transit'].includes(o.status)).slice(0,5).map(o=>`
+          <div class="between" style="padding:8px 0;border-bottom:1px solid var(--border)">
+            <div>
+              <div style="font-weight:600">${o.id}</div>
+              <div class="text-muted" style="font-size:12px">${o.hotelName}</div>
+            </div>
+            <div style="text-align:right">
+              <div style="font-weight:700;color:${o.delayed?'var(--danger)':'var(--text)'}">${formatEta(o.etaMin)}</div>
+              <span class="pill ${statusClass(o.status)}">${STATUS_LABELS[o.status]}</span>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  </div>
+
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-head"><div class="card-title">Active orders</div>
+        <button class="btn btn-ghost btn-sm" onclick="setPage('orders')">Open workflow →</button>
+      </div>
+      <div class="table-wrap">
+      <table>
+        <thead><tr><th>Order</th><th>Hotel</th><th>Items</th><th>Status</th><th>ETA</th></tr></thead>
+        <tbody>
+          ${ORDERS.filter(o=>!['completed','in-transit'].includes(o.status)).map(o=>`
+            <tr onclick="openOrder('${o.id}')">
+              <td><strong>${o.id}</strong>${o.urgency==='urgent'?' <span class="pill urgent">urgent</span>':''}</td>
+              <td>${o.hotelName}</td>
+              <td>${o.items.reduce((s,i)=>s+i.qty,0)} pcs</td>
+              <td><span class="pill ${statusClass(o.status)}">${STATUS_LABELS[o.status]}</span></td>
+              <td style="${o.delayed?'color:var(--danger);font-weight:700':''}">${formatEta(o.etaMin)}${o.delayed?' ⚠':''}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+      </div>
+    </div>
+    <div class="card card-pad">
+      <div class="card-title mb-12">Today's throughput</div>
+      <div class="bars" id="throughput-bars">
+        ${[12,18,22,26,31,28,24,30,38,42,39, surgeFired?54:33].map((v,i,a)=>{
+          const max=Math.max(...a); const pct = (v/max)*100;
+          const klass = surgeFired && i===a.length-1 ? 'danger' : (v>=35?'warn':'');
+          return `<div class="bar ${klass}" style="height:${pct}%">
+            <div class="bar-val">${v}</div>
+            <div class="bar-label">${8+i}h</div>
+          </div>`;
+        }).join('')}
+      </div>
+      <div style="height:30px"></div>
+      <div class="row text-muted" style="font-size:12px;justify-content:center;gap:18px">
+        <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--primary);margin-right:4px"></span> orders/hr</span>
+        <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--warning);margin-right:4px"></span> high load</span>
+        <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--danger);margin-right:4px"></span> surge</span>
+      </div>
+    </div>
+  </div>`;
+}
+
+function utilRow(label, pct, sub){
+  const klass = pct>=85 ? 'danger' : pct>=70 ? 'warn' : '';
+  return `<div style="margin-bottom:14px">
+    <div class="between" style="margin-bottom:4px">
+      <div style="font-weight:600;font-size:13px">${label}</div>
+      <div style="font-size:13px;color:var(--text-muted)">${pct}% · ${sub}</div>
+    </div>
+    <div class="progress ${klass}"><span style="width:${pct}%"></span></div>
+  </div>`;
+}
+
+function kpi(label, value, trendText, trendDir, icon, color){
+  const trendClass = trendDir==='up'?'trend-up':trendDir==='down'?'trend-down':'trend-flat';
+  const arrow = trendDir==='up'?'▲':trendDir==='down'?'▼':'•';
+  return `<div class="card kpi">
+    <div class="kpi-icon" style="background:${color}1A;color:${color}">${svgIcon(icon)}</div>
+    <div class="kpi-label">${label}</div>
+    <div class="kpi-value">${value}</div>
+    <div class="kpi-trend ${trendClass}">${arrow} ${trendText}</div>
+  </div>`;
+}
+
+function laundryOrders(){
+  const flow = STATUS_FLOW_LAUNDRY;
+  const groups = {};
+  flow.forEach(s => groups[s] = ORDERS.filter(o=>o.status===s));
+  return `
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Order workflow</h1>
+      <div class="page-sub">Drag orders forward through stages · click any card to act on it</div>
+    </div>
+    <div class="row">
+      <button class="btn btn-secondary" onclick="filterUrgent()">${svgIcon('zap')} Urgent only</button>
+      <button class="btn btn-primary" onclick="openNewOrderModal()">${svgIcon('plus')} Manual entry</button>
+    </div>
+  </div>
+  <div class="grid" style="grid-template-columns:repeat(${flow.length},minmax(180px,1fr));gap:12px;overflow-x:auto">
+    ${flow.map(s => `
+      <div class="card" style="background:var(--surface-2)">
+        <div class="card-head" style="padding:10px 12px">
+          <div>
+            <span class="pill ${statusClass(s)}">${STATUS_LABELS[s]}</span>
+          </div>
+          <span style="font-weight:700;font-size:13px">${groups[s].length}</span>
+        </div>
+        <div style="padding:8px;display:flex;flex-direction:column;gap:8px;min-height:80px">
+          ${groups[s].map(o => orderCard(o)).join('') || '<div class="text-muted" style="text-align:center;font-size:12px;padding:14px 0">empty</div>'}
+        </div>
+      </div>
+    `).join('')}
+  </div>`;
+}
+
+function orderCard(o){
+  const next = nextStatus(o.status);
+  return `<div class="card card-pad clickable" style="padding:10px;border-left:3px solid ${o.urgency==='urgent'?'var(--danger)':o.urgency==='high'?'var(--warning)':'var(--primary)'}" onclick="openOrder('${o.id}')">
+    <div class="between" style="margin-bottom:4px">
+      <div style="font-weight:700;font-size:13px">${o.id}</div>
+      ${o.urgency!=='normal' ? `<span class="pill ${o.urgency}">${o.urgency}</span>`:''}
+    </div>
+    <div style="font-size:12px;color:var(--text-muted)">${o.hotelName}</div>
+    <div style="font-size:11px;color:var(--text-soft);margin-top:4px">${o.items.reduce((s,i)=>s+i.qty,0)} pcs · ${o.totalKg}kg</div>
+    <div class="row" style="margin-top:8px;gap:6px">
+      <div style="flex:1;font-size:11px;color:${o.delayed?'var(--danger)':'var(--text-muted)'};font-weight:600">${formatEta(o.etaMin)}</div>
+      ${next ? `<button class="btn btn-primary btn-sm" onclick="event.stopPropagation();advanceOrder('${o.id}')">→ ${STATUS_LABELS[next].split(' ')[0]}</button>` : ''}
+    </div>
+  </div>`;
+}
+
+function nextStatus(s){
+  const flow = STATUS_FLOW_LAUNDRY;
+  const i = flow.indexOf(s);
+  return (i>=0 && i<flow.length-1) ? flow[i+1] : null;
+}
+
+function laundryInventory(){
+  return `
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Inventory & consumables</h1>
+      <div class="page-sub">Linen waiting in clean storage + operational consumables</div>
+    </div>
+    <button class="btn btn-secondary" onclick="toast('Reorder request sent to procurement','success')">${svgIcon('plus')} Reorder</button>
+  </div>
+
+  <div class="grid grid-2 mb-16">
+    <div class="card">
+      <div class="card-head"><div class="card-title">Clean linen in storage (awaiting dispatch)</div></div>
+      <div class="card-pad">
+        ${[
+          {n:'King sheet sets',q:120,o:'Grand Plaza, Cedar Suites'},
+          {n:'Queen sheet sets',q:88,o:'Le Marin, Maple Lodge'},
+          {n:'Bath towels',q:340,o:'Multiple hotels'},
+          {n:'Pillowcases',q:560,o:'Multiple hotels'},
+          {n:'Duvets',q:42,o:'Cedar Suites'},
+          {n:'Table linen',q:74,o:'Grand Plaza events'},
+        ].map(r => `
+          <div class="between" style="padding:10px 0;border-bottom:1px solid var(--border)">
+            <div>
+              <div style="font-weight:600">${r.n}</div>
+              <div class="text-muted" style="font-size:12px">${r.o}</div>
+            </div>
+            <div style="font-weight:700">${r.q}</div>
+          </div>`).join('')}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div class="card-title">Consumables</div></div>
+      <div class="card-pad">
+        ${LAUNDRY_CONSUMABLES.map(c => {
+          const lvl = (c.stock/(c.reorder*2))*100;
+          const klass = c.stock<c.reorder ? 'danger' : c.stock<c.reorder*1.5 ? 'warn' : '';
+          return `<div style="margin-bottom:12px">
+            <div class="between" style="margin-bottom:4px">
+              <div style="font-weight:600">${c.name}</div>
+              <div style="font-size:13px">${c.stock} ${c.unit} ${c.stock<c.reorder?'<span class="pill urgent">low</span>':''}</div>
+            </div>
+            <div class="progress ${klass}"><span style="width:${Math.min(100,lvl)}%"></span></div>
+            <div class="text-muted" style="font-size:11px;margin-top:3px">Reorder at ${c.reorder} · burn ${c.burnPerDay}/day</div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+  </div>`;
+}
+
+function laundryStats(){
+  return `
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Statistics & insights</h1>
+      <div class="page-sub">Cycle time, turnaround, peak periods, capacity</div>
+    </div>
+    <div class="row">
+      <select class="btn btn-secondary"><option>Last 7 days</option><option>Last 30 days</option><option>Last quarter</option></select>
+    </div>
+  </div>
+
+  <div class="grid grid-4 mb-16">
+    ${kpi('Avg cycle time','3h 42m','-12 min vs last week','up','clock','var(--primary)')}
+    ${kpi('Turnaround','5h 18m','pickup→delivery','flat','refresh','var(--info)')}
+    ${kpi('Capacity used','78%','peak 94% Sat','flat','gauge','var(--warning)')}
+    ${kpi('On-time rate','94.2%','+1.8% vs last week','up','check','var(--success)')}
+  </div>
+
+  <div class="grid grid-2 mb-16">
+    <div class="card card-pad">
+      <div class="card-title mb-12">Peak periods (last 7 days)</div>
+      <div class="bars">
+        ${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map((d,i)=>{
+          const v=[58,64,71,68,82,94,76][i];
+          const klass = v>85?'danger':v>70?'warn':'';
+          return `<div class="bar ${klass}" style="height:${v}%">
+            <div class="bar-val">${v}%</div>
+            <div class="bar-label">${d}</div>
+          </div>`;
+        }).join('')}
+      </div>
+      <div style="height:30px"></div>
+      <div class="text-muted" style="font-size:12px;text-align:center">Peak: Saturday 94% · System suggests adding 2 staff for weekend shifts</div>
+    </div>
+    <div class="card card-pad">
+      <div class="card-title mb-12">Average cycle time by stage</div>
+      ${[
+        {s:'Sorting',t:18,p:30},
+        {s:'Washing',t:62,p:80},
+        {s:'Drying',t:48,p:65},
+        {s:'Folding/Packing',t:35,p:48},
+        {s:'Dispatch prep',t:12,p:20},
+      ].map(r=>`
+        <div style="margin-bottom:12px">
+          <div class="between" style="margin-bottom:4px">
+            <div style="font-weight:600;font-size:13px">${r.s}</div>
+            <div style="font-size:13px;color:var(--text-muted)">${r.t} min</div>
+          </div>
+          <div class="progress"><span style="width:${(r.t/r.p)*100}%"></span></div>
+        </div>`).join('')}
+    </div>
+  </div>
+
+  <div class="grid grid-3">
+    <div class="card card-pad">
+      <div class="card-title mb-12">Predicted completions next 6h</div>
+      ${[
+        {h:'+1h', n:3},{h:'+2h',n:5},{h:'+3h',n:7},{h:'+4h',n:6},{h:'+5h',n:4},{h:'+6h',n:5},
+      ].map(r=>`<div class="between" style="padding:6px 0;border-bottom:1px solid var(--border)">
+        <span style="font-weight:600">${r.h}</span><span>${r.n} orders</span></div>`).join('')}
+    </div>
+    <div class="card card-pad">
+      <div class="card-title mb-12">By hotel — last 7 days</div>
+      ${HOTELS.map(h=>{
+        const v = [42,28,35,52,18][HOTELS.indexOf(h)];
+        return `<div style="margin-bottom:10px">
+          <div class="between" style="margin-bottom:4px"><div style="font-weight:600;font-size:13px">${h.name}</div><div style="font-size:13px">${v}</div></div>
+          <div class="progress"><span style="width:${(v/52)*100}%;background:${h.color}"></span></div>
+        </div>`;
+      }).join('')}
+    </div>
+    <div class="card card-pad">
+      <div class="card-title mb-12">Capacity vs demand forecast (next 24h)</div>
+      <div style="text-align:center;padding:14px 0">
+        <div class="ring" style="--p:78;--c:var(--primary);margin:0 auto"><span>78%</span></div>
+        <div class="text-muted" style="font-size:12px;margin-top:8px">Forecast peak Sat 14:00 — recommend adding 2 staff</div>
+        <button class="btn btn-secondary btn-sm" style="margin-top:10px" onclick="toast('Staffing recommendation sent','success')">Apply recommendation</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function laundryPlanner(){
+  // 7-day shift plan: morning (6-14), afternoon (14-22), night (22-6)
+  // Each cell shows recommended vs. currently scheduled staff.
+  const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const recommended = [
+    [5,6,3],[5,6,3],[5,7,3],[5,7,3],[6,8,4],[8,10,4],[6,7,3]
+  ];
+  const scheduled = [
+    [6,7,3],[6,7,3],[6,7,3],[6,7,3],[6,7,3],[6,7,3],[6,7,3]
+  ];
+  const shifts = [
+    {name:'Morning', time:'06:00–14:00'},
+    {name:'Afternoon', time:'14:00–22:00'},
+    {name:'Night', time:'22:00–06:00'},
+  ];
+  // Compute savings & gaps
+  let overstaffedHours = 0, understaffedHours = 0;
+  recommended.forEach((d,di) => d.forEach((r,si) => {
+    const diff = scheduled[di][si] - r;
+    if (diff > 0) overstaffedHours += diff * 8;
+    if (diff < 0) understaffedHours += Math.abs(diff) * 8;
+  }));
+  const costPerHour = 12;
+  const overtimeRisk = understaffedHours * costPerHour * 1.5;
+  const idleCost = overstaffedHours * costPerHour;
+
+  return `
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Shift planner</h1>
+      <div class="page-sub">Recommended staffing based on demand forecast · this week</div>
+    </div>
+    <div class="row">
+      <select class="btn btn-secondary"><option>Week of Apr 27</option><option>Week of May 4</option><option>Week of May 11</option></select>
+      <button class="btn btn-primary" onclick="toast('Schedule published to team','success','8 staff notified via SMS')">${svgIcon('check')} Apply recommendation</button>
+    </div>
+  </div>
+
+  <div class="grid grid-4 mb-16">
+    ${kpi('Idle cost this week', '$' + idleCost, overstaffedHours + ' overstaffed hrs', 'down', 'warning', 'var(--warning)')}
+    ${kpi('Overtime risk', '$' + Math.round(overtimeRisk), understaffedHours + ' understaffed hrs', 'down', 'zap', 'var(--danger)')}
+    ${kpi('Optimized total', '$' + (idleCost + Math.round(overtimeRisk)), 'avoidable if schedule applied', 'flat', 'trend', 'var(--primary)')}
+    ${kpi('Confidence', '91%', 'forecast accuracy vs actuals', 'up', 'check', 'var(--success)')}
+  </div>
+
+  <div class="card mb-16">
+    <div class="card-head">
+      <div>
+        <div class="card-title">Recommended weekly schedule</div>
+        <div class="card-sub">Green = optimal · amber = overstaffed · red = understaffed</div>
+      </div>
+      <div class="row" style="gap:14px;font-size:12px;color:var(--text-muted)">
+        <span><span class="pill-dot" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--success);margin-right:4px"></span>Optimal</span>
+        <span><span class="pill-dot" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--warning);margin-right:4px"></span>Over</span>
+        <span><span class="pill-dot" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--danger);margin-right:4px"></span>Under</span>
+      </div>
+    </div>
+    <div class="card-pad">
+      <div style="display:grid;grid-template-columns:140px repeat(7,1fr);gap:8px">
+        <div></div>
+        ${days.map(d => `<div style="text-align:center;font-weight:700;font-size:12px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.3px">${d}</div>`).join('')}
+        ${shifts.map((sh, si) => `
+          <div style="padding:10px 0">
+            <div style="font-weight:700;font-size:13px">${sh.name}</div>
+            <div class="text-muted" style="font-size:11px">${sh.time}</div>
+          </div>
+          ${days.map((_, di) => {
+            const rec = recommended[di][si], sched = scheduled[di][si], diff = sched - rec;
+            const klass = diff === 0 ? 'success' : diff > 0 ? 'warning' : 'danger';
+            const soft = diff === 0 ? 'var(--success-soft)' : diff > 0 ? 'var(--warning-soft)' : 'var(--danger-soft)';
+            const strong = diff === 0 ? 'var(--success)' : diff > 0 ? 'var(--warning)' : 'var(--danger)';
+            return `<div style="background:${soft};border:1px solid ${strong}33;border-radius:8px;padding:10px 6px;text-align:center">
+              <div style="font-size:18px;font-weight:700;color:${strong}">${rec}</div>
+              <div style="font-size:11px;color:var(--text-muted)">rec · now ${sched}</div>
+              ${diff !== 0 ? `<div style="font-size:10px;font-weight:700;color:${strong};margin-top:2px">${diff > 0 ? '−' + diff : '+' + Math.abs(diff)}</div>` : ''}
+            </div>`;
+          }).join('')}
+        `).join('')}
+      </div>
+    </div>
+  </div>
+
+  <div class="grid grid-2">
+    <div class="card card-pad">
+      <div class="card-title mb-12">Why these numbers</div>
+      <div class="log">
+        ${[
+          {t:'Saturday',x:'Wedding at Harborview (200 guests) + Grand Plaza conference check-in batch. +40% linen volume expected.'},
+          {t:'Friday',  x:'Pre-weekend turnover spike across 3 client hotels. Morning shift needs extra folder.'},
+          {t:'Tue–Thu', x:'Stable mid-week demand. One staff member can be moved off afternoon shift to cover Sat.'},
+          {t:'Sunday',  x:'Checkout surge but below Saturday peak. Night shift stays lean.'},
+        ].map(r=>`<div class="log-item"><div class="log-time">${r.t}</div><div class="log-text">${r.x}</div></div>`).join('')}
+      </div>
+    </div>
+    <div class="card card-pad">
+      <div class="card-title mb-12">Staff roster</div>
+      ${['Lina Haddad','Karim Saab','Reem Nasser','Joud Chamoun','Samir Khoury','Maya Tannous','Elias Boustani','Nour Daher','Rami Obeid'].map((n,i)=>{
+        const av = n.split(' ').map(w=>w[0]).join('');
+        const shift = ['Morning','Afternoon','Night','Morning','Morning','Afternoon','Afternoon','Morning','Night'][i];
+        const status = i%3===0 ? 'On shift' : i%3===1 ? 'Scheduled' : 'Off';
+        return `<div class="between" style="padding:8px 0;border-bottom:1px solid var(--border)">
+          <div class="row" style="gap:10px">
+            <div class="avatar" style="background:linear-gradient(135deg,#0E7C75,#075E59)">${av}</div>
+            <div>
+              <div style="font-weight:600">${n}</div>
+              <div class="text-muted" style="font-size:12px">${shift} shift</div>
+            </div>
+          </div>
+          <span class="pill ${status==='On shift'?'completed':status==='Scheduled'?'normal':'received'}">${status}</span>
+        </div>`;
+      }).join('')}
+    </div>
+  </div>`;
+}
+
+/* ====================================================================
+   SPLIT VIEW — side-by-side demo mode
+==================================================================== */
+function splitView(){
+  const myOrders = ORDERS.filter(o=>o.hotelId===activeHotel.id);
+  const inProgressMine = myOrders.filter(o=>!['completed','in-transit'].includes(o.status));
+  const utilWashers = Math.round((LAUNDRY.washersInUse/LAUNDRY.washers)*100);
+  const utilStaff   = Math.round((LAUNDRY.staffOnShift/LAUNDRY.staffTotal)*100);
+  const utilLoad    = Math.round((LAUNDRY.loadKgPerHr/LAUNDRY.capacityKgPerHr)*100);
+  const laundryActive = ORDERS.filter(o => !['completed','in-transit'].includes(o.status));
+  const feed = (NOTIFICATIONS.laundry.slice(0,3).map(n=>({side:'L',t:n.time,title:n.title,msg:n.msg,color:n.color}))
+    .concat(NOTIFICATIONS.hotel.slice(0,3).map(n=>({side:'H',t:n.time,title:n.title,msg:n.msg,color:n.color}))));
+
+  return `
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Split view — live handoff demo</h1>
+      <div class="page-sub">Both sides, one screen. Fire an action on either side and watch it propagate. Click Trigger surge to see coordinated response.</div>
+    </div>
+    <div class="row">
+      <button class="btn btn-secondary" onclick="quickRequest()">${svgIcon('plus')} Quick: Send request from hotel →</button>
+      <button class="btn btn-secondary" onclick="quickAdvance()">${svgIcon('check')} Quick: Advance a laundry order →</button>
+    </div>
+  </div>
+
+  <div class="grid grid-2" style="gap:14px">
+    <!-- HOTEL SIDE -->
+    <div class="card" style="border-top:4px solid var(--primary)">
+      <div class="card-head">
+        <div>
+          <div class="card-title">🏨 Hospitality · ${activeHotel.name}</div>
+          <div class="card-sub">${activeHotel.rooms} rooms · ${(activeHotel.occupancy*100).toFixed(0)}% occupancy · live</div>
+        </div>
+        <select class="btn btn-secondary btn-sm" onchange="switchHotelSplit(this.value)">
+          ${HOTELS.map(h=>`<option value="${h.id}" ${h.id===activeHotel.id?'selected':''}>${h.name}</option>`).join('')}
+        </select>
+      </div>
+      <div class="card-pad">
+        <div class="grid grid-2 mb-12">
+          <div style="background:var(--surface-2);padding:10px;border-radius:8px">
+            <div class="label-tiny">Open orders</div>
+            <div style="font-size:22px;font-weight:700;margin-top:4px">${inProgressMine.length}</div>
+          </div>
+          <div style="background:var(--surface-2);padding:10px;border-radius:8px">
+            <div class="label-tiny">Items sent 24h</div>
+            <div style="font-size:22px;font-weight:700;margin-top:4px">${myOrders.reduce((s,o)=>s+o.items.reduce((x,i)=>x+i.qty,0),0)}</div>
+          </div>
+        </div>
+        <div class="label-tiny mb-12">Live tracking</div>
+        ${inProgressMine.slice(0,4).map(o=>`
+          <div style="padding:10px 0;border-bottom:1px solid var(--border)">
+            <div class="between">
+              <div style="font-weight:600;font-size:13px">${o.id} · ${o.items.reduce((s,i)=>s+i.qty,0)} pcs</div>
+              <span class="pill ${statusClass(o.status)}">${STATUS_LABELS[o.status]}</span>
+            </div>
+            <div class="text-muted" style="font-size:12px;margin-top:2px">ETA ${formatEta(o.etaMin)}</div>
+          </div>
+        `).join('') || '<div class="text-muted">No open orders</div>'}
+      </div>
+    </div>
+
+    <!-- LAUNDRY SIDE -->
+    <div class="card" style="border-top:4px solid var(--accent)">
+      <div class="card-head">
+        <div>
+          <div class="card-title">🏭 Laundry · ${LAUNDRY.name}</div>
+          <div class="card-sub">Workload ${utilLoad}% · staff ${utilStaff}% · ${laundryActive.length} active orders</div>
+        </div>
+      </div>
+      <div class="card-pad">
+        <div class="grid grid-2 mb-12">
+          <div style="background:var(--surface-2);padding:10px;border-radius:8px">
+            <div class="label-tiny">Washer util.</div>
+            <div class="progress" style="margin-top:6px"><span style="width:${utilWashers}%"></span></div>
+            <div style="font-size:12px;margin-top:4px">${utilWashers}% · ${LAUNDRY.washersInUse}/${LAUNDRY.washers}</div>
+          </div>
+          <div style="background:var(--surface-2);padding:10px;border-radius:8px">
+            <div class="label-tiny">Workload</div>
+            <div class="progress ${utilLoad>85?'danger':utilLoad>70?'warn':''}" style="margin-top:6px"><span style="width:${utilLoad}%"></span></div>
+            <div style="font-size:12px;margin-top:4px">${LAUNDRY.loadKgPerHr} / ${LAUNDRY.capacityKgPerHr} kg/hr</div>
+          </div>
+        </div>
+        <div class="label-tiny mb-12">Queue</div>
+        ${laundryActive.slice(0,4).map(o=>`
+          <div class="between" style="padding:8px 0;border-bottom:1px solid var(--border)">
+            <div>
+              <div style="font-weight:600;font-size:13px">${o.id}</div>
+              <div class="text-muted" style="font-size:12px">${o.hotelName}</div>
+            </div>
+            <div class="row" style="gap:6px">
+              ${o.urgency!=='normal'?`<span class="pill ${o.urgency}">${o.urgency}</span>`:''}
+              <span class="pill ${statusClass(o.status)}">${STATUS_LABELS[o.status]}</span>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  </div>
+
+  <!-- SHARED EVENT FEED -->
+  <div class="card" style="margin-top:14px">
+    <div class="card-head">
+      <div class="card-title">Shared event feed · live</div>
+      <div class="text-muted" style="font-size:12px">both sides, one timeline</div>
+    </div>
+    <div class="card-pad" style="max-height:200px;overflow-y:auto">
+      ${feed.slice(0,6).map(f=>`
+        <div class="row" style="padding:8px 0;border-bottom:1px solid var(--border);gap:10px">
+          <span class="pill ${f.side==='L'?'in-transit':'washing'}" style="min-width:50px;justify-content:center">${f.side==='L'?'🏭 LAUNDRY':'🏨 HOTEL'}</span>
+          <div style="flex:1">
+            <div style="font-weight:600;font-size:13px">${f.title}</div>
+            <div class="text-muted" style="font-size:12px">${f.msg}</div>
+          </div>
+          <div class="text-muted" style="font-size:11px">${f.t}</div>
+        </div>
+      `).join('')}
+    </div>
+  </div>`;
+}
+
+// Split-view helpers
+function quickRequest(){
+  const o = makeOrder(activeHotel,'received','high',[{cat:'bath',qty:80},{cat:'pillow',qty:60}], 0);
+  buildHistory(o); ORDERS.unshift(o);
+  NOTIFICATIONS.laundry.unshift({id:'q'+Date.now(),type:'order',unread:true,time:'just now',
+    title:'New request from '+activeHotel.name, msg:o.id+' · 140 items · high priority', icon:'package', color:'info'});
+  NOTIFICATIONS.hotel.unshift({id:'qh'+Date.now(),type:'process',unread:true,time:'just now',
+    title:'Request sent', msg:o.id+' submitted to '+LAUNDRY.name+' · awaiting accept', icon:'check', color:'success'});
+  toast('Request sent hotel → laundry','success', o.id+' appeared on both sides');
+  refreshNotifBadge(); renderContent();
+}
+function quickAdvance(){
+  const o = ORDERS.find(x=>!['completed','in-transit'].includes(x.status));
+  if(!o){ toast('No active order to advance','warning'); return; }
+  advanceOrder(o.id);
+}
+function switchHotelSplit(id){
+  activeHotel = HOTELS.find(h=>h.id===id);
+  hotelInventory = makeHotelInventory();
+  renderContent();
+}
+
+/* ====================================================================
+   PAGE BUILDERS — HOTEL SIDE
+==================================================================== */
+function hotelDashboard(){
+  const myOrders = ORDERS.filter(o=>o.hotelId===activeHotel.id);
+  const inProgress = myOrders.filter(o=>!['completed','in-transit'].includes(o.status));
+  const inTransit = myOrders.filter(o=>o.status==='in-transit');
+  const shortages = hotelInventory.filter(i=>i.shortage).length;
+  const expectedToday = myOrders.filter(o=>o.status!=='completed').reduce((s,o)=>s+o.items.reduce((x,i)=>x+i.qty,0),0);
+
+  return `
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">${activeHotel.name}</h1>
+      <div class="page-sub">${activeHotel.rooms} rooms · ${(activeHotel.occupancy*100).toFixed(0)}% occupancy · Auto-sync with PMS · ${nowLabel()}</div>
+    </div>
+    <div class="row">
+      <select class="btn btn-secondary" onchange="switchHotel(this.value)">
+        ${HOTELS.map(h=>`<option value="${h.id}" ${h.id===activeHotel.id?'selected':''}>${h.name}</option>`).join('')}
+      </select>
+      <button class="btn btn-primary" onclick="setPage('request')">${svgIcon('plus')} New request</button>
+    </div>
+  </div>
+
+  ${shortages>0 ? `<div class="alert warning mb-16">${svgIcon('warning')} <div><strong>${shortages} shortage${shortages>1?'s':''} detected.</strong> Bath towels below par level — auto-request sent to Crystal Wash.</div></div>` : ''}
+
+  <div class="grid grid-4 mb-16">
+    ${kpi('Open orders', inProgress.length+inTransit.length, 'live tracking active','flat','list','var(--info)')}
+    ${kpi('Items sent', myOrders.reduce((s,o)=>s+o.items.reduce((x,i)=>x+i.qty,0),0), 'last 24h','up','package','var(--primary)')}
+    ${kpi('Expected back', expectedToday, 'today','flat','refresh','var(--success)')}
+    ${kpi('Shortages', shortages, shortages>0?'auto-restock triggered':'all stocked','flat','warning', shortages>0?'var(--warning)':'var(--success)')}
+  </div>
+
+  <div class="card mb-16" style="background:linear-gradient(135deg,var(--primary-soft),var(--surface));border:1px solid #B7E0DB">
+    <div class="card-pad" style="display:grid;grid-template-columns:auto 1fr auto;gap:20px;align-items:center">
+      <div class="kpi-icon" style="background:var(--primary);color:white;width:44px;height:44px">${svgIcon('trend')}</div>
+      <div>
+        <div class="label-tiny" style="color:var(--primary-dark)">Month-to-date savings</div>
+        <div style="display:flex;gap:22px;margin-top:6px;flex-wrap:wrap">
+          <div><strong style="font-size:20px">$1,850</strong><div class="text-muted" style="font-size:12px">reduced buffer inventory</div></div>
+          <div><strong style="font-size:20px">0</strong><div class="text-muted" style="font-size:12px">guest complaints from shortage</div></div>
+          <div><strong style="font-size:20px">18%</strong><div class="text-muted" style="font-size:12px">fewer manual coordinations</div></div>
+          <div><strong style="font-size:20px">2.1 hrs</strong><div class="text-muted" style="font-size:12px">avg faster turnaround</div></div>
+        </div>
+      </div>
+      <button class="btn btn-secondary btn-sm" onclick="setPage('forecast')">See forecast →</button>
+    </div>
+  </div>
+
+  <div class="grid grid-2 mb-16">
+    <div class="card">
+      <div class="card-head"><div class="card-title">Live order tracking</div><span class="text-muted" style="font-size:12px">Crystal Wash Industrial</span></div>
+      <div class="card-pad">
+        ${myOrders.filter(o=>o.status!=='completed').map(o=>`
+          <div style="padding:14px 0;border-bottom:1px solid var(--border)">
+            <div class="between" style="margin-bottom:8px">
+              <div>
+                <div style="font-weight:700">${o.id}</div>
+                <div class="text-muted" style="font-size:12px">${o.items.reduce((s,i)=>s+i.qty,0)} items · ${o.totalKg}kg</div>
+              </div>
+              <div style="text-align:right">
+                <span class="pill ${statusClass(o.status)}">${STATUS_LABELS[o.status]}</span>
+                <div style="font-size:12px;margin-top:4px;font-weight:600;color:${o.delayed?'var(--danger)':'var(--text)'}">${formatEta(o.etaMin)}${o.delayed?' (delayed)':''}</div>
+              </div>
+            </div>
+            ${miniWorkflow(o.status)}
+          </div>
+        `).join('') || '<div class="text-muted">No open orders</div>'}
+      </div>
+    </div>
+    <div class="card card-pad">
+      <div class="card-title mb-12">Inventory snapshot</div>
+      ${hotelInventory.slice(0,6).map(i=>{
+        const cat = LINEN_CATEGORIES.find(c=>c.id===i.id);
+        const pct = Math.round((i.clean/i.par)*100);
+        const klass = i.shortage?'danger':pct<40?'warn':'';
+        return `<div style="margin-bottom:11px">
+          <div class="between" style="margin-bottom:4px">
+            <div style="font-weight:600;font-size:13px">${cat.name}</div>
+            <div style="font-size:13px">${i.clean}/${i.par} ${i.shortage?'<span class="pill urgent">low</span>':''}</div>
+          </div>
+          <div class="progress ${klass}"><span style="width:${Math.min(100,pct)}%"></span></div>
+          <div class="text-muted" style="font-size:11px;margin-top:3px">In use ${i.inUse} · Sent ${i.sent} · Expected back ${i.expectedBack}</div>
+        </div>`;
+      }).join('')}
+      <button class="btn btn-secondary btn-sm" onclick="setPage('inventory')" style="margin-top:6px">See all 10 categories →</button>
+    </div>
+  </div>
+
+  <div class="grid grid-3">
+    <div class="card card-pad">
+      <div class="card-title mb-12">PMS sync · auto demand input</div>
+      <div class="text-muted" style="font-size:13px;margin-bottom:10px">Linked to Opera PMS — new bookings auto-trigger linen orders</div>
+      <div style="font-size:13px">
+        <div class="between" style="padding:6px 0;border-bottom:1px solid var(--border)"><span>Check-ins today</span><strong>34</strong></div>
+        <div class="between" style="padding:6px 0;border-bottom:1px solid var(--border)"><span>Check-outs today</span><strong>28</strong></div>
+        <div class="between" style="padding:6px 0;border-bottom:1px solid var(--border)"><span>Auto-orders generated</span><strong>3</strong></div>
+        <div class="between" style="padding:6px 0"><span>Event tonight</span><strong style="color:var(--warning)">Yes — 200 guests</strong></div>
+      </div>
+    </div>
+    <div class="card card-pad">
+      <div class="card-title mb-12">7-day forecast</div>
+      <div class="bars">
+        ${[280,320,290,340,420,580,360].map((v,i,a)=>{
+          const max=Math.max(...a); const klass = v>500?'danger':v>400?'warn':'';
+          return `<div class="bar ${klass}" style="height:${(v/max)*100}%">
+            <div class="bar-val">${v}</div>
+            <div class="bar-label">${['M','T','W','T','F','S','S'][i]}</div>
+          </div>`;
+        }).join('')}
+      </div>
+      <div style="height:30px"></div>
+      <div class="text-muted" style="font-size:12px;text-align:center">Sat = wedding event spike. Pre-order 20% extra towels.</div>
+    </div>
+    <div class="card card-pad">
+      <div class="card-title mb-12">Recent activity</div>
+      <div class="log">
+        ${[
+          {t:'2m ago', x:'ORD-1042 entered washing'},
+          {t:'18m ago',x:'Auto-order created from 6 check-ins'},
+          {t:'45m ago',x:'ORD-1047 returned · 80 items'},
+          {t:'1h ago', x:'Shortage flagged: bath towels'},
+          {t:'2h ago', x:'PMS sync: 3 bookings added'},
+        ].map(r=>`<div class="log-item"><div class="log-time">${r.t}</div><div class="log-text">${r.x}</div></div>`).join('')}
+      </div>
+    </div>
+  </div>`;
+}
+
+function miniWorkflow(status){
+  const flow = STATUS_FLOW_HOTEL;
+  const idx = flow.indexOf(status);
+  return `<div class="workflow">
+    ${flow.map((s,i)=>{
+      const klass = i<idx?'done':i===idx?'current':'';
+      return `<div class="wf-step ${klass}">
+        <div class="wf-dot">${i<idx?'✓':i+1}</div>
+        <div class="wf-label">${STATUS_LABELS[s].split('/')[0].split(' ')[0]}</div>
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+
+function hotelOrders(){
+  const my = ORDERS.filter(o=>o.hotelId===activeHotel.id);
+  return `
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">My orders</h1>
+      <div class="page-sub">${my.length} orders · live status from Crystal Wash Industrial</div>
+    </div>
+    <button class="btn btn-primary" onclick="setPage('request')">${svgIcon('plus')} New request</button>
+  </div>
+
+  <div class="card table-wrap">
+    <table>
+      <thead><tr><th>Order</th><th>Sent</th><th>Items</th><th>Status</th><th>ETA / Delivered</th><th></th></tr></thead>
+      <tbody>
+        ${my.map(o=>`
+          <tr onclick="openOrder('${o.id}')">
+            <td><strong>${o.id}</strong>${o.urgency==='urgent'?' <span class="pill urgent">urgent</span>':''}</td>
+            <td>${timeAgo(o.receivedAt)}</td>
+            <td>${o.items.reduce((s,i)=>s+i.qty,0)} pcs · ${o.totalKg}kg</td>
+            <td><span class="pill ${statusClass(o.status)}">${STATUS_LABELS[o.status]}</span></td>
+            <td style="${o.delayed?'color:var(--danger);font-weight:700':''}">${o.status==='completed'?'Delivered':formatEta(o.etaMin)}${o.delayed?' ⚠':''}</td>
+            <td><button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();openOrder('${o.id}')">View →</button></td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  </div>`;
+}
+
+function hotelInventoryPage(){
+  return `
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Linen inventory</h1>
+      <div class="page-sub">Clean stock, in-use, sent, expected returns, shortages</div>
+    </div>
+    <button class="btn btn-secondary" onclick="toast('Inventory exported as CSV','success')">Export</button>
+  </div>
+
+  <div class="card">
+    <div class="card-pad">
+      <div style="display:grid;grid-template-columns:1fr 90px 90px 90px 110px 100px;gap:12px;padding:8px 0;border-bottom:2px solid var(--border)">
+        <div class="label-tiny">Linen category</div>
+        <div class="label-tiny" style="text-align:right">Clean</div>
+        <div class="label-tiny" style="text-align:right">In use</div>
+        <div class="label-tiny" style="text-align:right">Sent</div>
+        <div class="label-tiny" style="text-align:right">Expected back</div>
+        <div class="label-tiny" style="text-align:right">Status</div>
+      </div>
+      ${hotelInventory.map(i=>{
+        const cat = LINEN_CATEGORIES.find(c=>c.id===i.id);
+        const pct = Math.round((i.clean/i.par)*100);
+        return `<div style="display:grid;grid-template-columns:1fr 90px 90px 90px 110px 100px;gap:12px;padding:14px 0;border-bottom:1px solid var(--border);align-items:center">
+          <div>
+            <div style="font-weight:600">${cat.name}</div>
+            <div class="text-muted" style="font-size:12px">Par level ${i.par} · ${pct}% available</div>
+          </div>
+          <div style="text-align:right;font-weight:700">${i.clean}</div>
+          <div style="text-align:right">${i.inUse}</div>
+          <div style="text-align:right">${i.sent}</div>
+          <div style="text-align:right">${i.expectedBack}</div>
+          <div style="text-align:right">${i.shortage?'<span class="pill urgent">shortage</span>':pct<40?'<span class="pill high">low</span>':'<span class="pill completed">ok</span>'}</div>
+        </div>`;
+      }).join('')}
+    </div>
+  </div>`;
+}
+
+function hotelRequest(){
+  return `
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Send a request</h1>
+      <div class="page-sub">More towels, urgent restock, special requests, or fewer pickups</div>
+    </div>
+  </div>
+
+  <div class="grid grid-3 mb-16">
+    ${[
+      {t:'More towels',  d:'Quick top-up of bath/hand towels',     i:'plus',c:'var(--info)'},
+      {t:'More sheets',  d:'King or queen sheet sets',             i:'plus',c:'var(--primary)'},
+      {t:'Urgent restock',d:'High-priority replenishment',         i:'zap', c:'var(--danger)'},
+      {t:'Fewer pickups',d:'Reduce frequency this week',           i:'clock',c:'var(--text-muted)'},
+      {t:'Special request',d:'Custom items, events, VIP',          i:'package',c:'var(--purple)'},
+      {t:'Schedule pickup',d:'Specific date and time',             i:'clock',c:'var(--accent)'},
+    ].map(c=>`
+      <button class="card card-pad clickable" style="text-align:left;border:1px solid var(--border)" onclick="useTemplate('${c.t}')">
+        <div class="kpi-icon" style="background:${c.c}1A;color:${c.c}">${svgIcon(c.i)}</div>
+        <div style="font-weight:700;margin-bottom:4px">${c.t}</div>
+        <div class="text-muted" style="font-size:12px">${c.d}</div>
+      </button>
+    `).join('')}
+  </div>
+
+  <div class="card card-pad">
+    <div class="card-title mb-12">Request details</div>
+    <div class="grid grid-2">
+      <div class="field"><label>Request type</label>
+        <select id="req-type">
+          <option>More towels</option><option>More sheets</option>
+          <option>Urgent restock</option><option>Fewer pickups</option>
+          <option>Special request</option><option>Schedule pickup</option>
+        </select>
+      </div>
+      <div class="field"><label>Priority</label>
+        <select id="req-prio"><option>Normal</option><option>High</option><option>Urgent</option></select>
+      </div>
+    </div>
+    <div class="grid grid-2">
+      <div class="field"><label>Linen category</label>
+        <select id="req-cat">${LINEN_CATEGORIES.map(c=>`<option value="${c.id}">${c.name}</option>`).join('')}</select>
+      </div>
+      <div class="field"><label>Quantity</label>
+        <input id="req-qty" type="number" value="40" min="1"/>
+      </div>
+    </div>
+    <div class="field"><label>Notes (event, VIP, special handling)</label>
+      <textarea id="req-notes" placeholder="e.g. wedding event 200 guests, need extras by 6pm"></textarea>
+    </div>
+    <div class="row" style="justify-content:flex-end;gap:8px">
+      <button class="btn btn-secondary" onclick="toast('Draft saved','success')">Save draft</button>
+      <button class="btn btn-primary" onclick="submitRequest()">${svgIcon('plus')} Send to Crystal Wash</button>
+    </div>
+  </div>`;
+}
+
+function hotelForecast(){
+  return `
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Linen needs forecast</h1>
+      <div class="page-sub">Predicted from PMS booking data + historical patterns</div>
+    </div>
+    <select class="btn btn-secondary"><option>Next 7 days</option><option>Next 14 days</option><option>Next 30 days</option></select>
+  </div>
+
+  <div class="grid grid-4 mb-16">
+    ${kpi('Predicted items','2,847','next 7 days','up','package','var(--primary)')}
+    ${kpi('Peak day','Saturday','wedding event +40%','flat','warning','var(--warning)')}
+    ${kpi('Pre-order alert','3 categories','reorder before Friday','flat','zap','var(--danger)')}
+    ${kpi('Forecast accuracy','91%','vs actuals last 30d','up','check','var(--success)')}
+  </div>
+
+  <div class="grid grid-2 mb-16">
+    <div class="card card-pad">
+      <div class="card-title mb-12">Daily linen demand forecast</div>
+      <div class="bars">
+        ${[280,320,290,340,420,580,360].map((v,i,a)=>{
+          const max=Math.max(...a); const klass = v>500?'danger':v>400?'warn':'';
+          return `<div class="bar ${klass}" style="height:${(v/max)*100}%">
+            <div class="bar-val">${v}</div>
+            <div class="bar-label">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i]}</div>
+          </div>`;
+        }).join('')}
+      </div>
+      <div style="height:30px"></div>
+    </div>
+    <div class="card card-pad">
+      <div class="card-title mb-12">Predicted needs by category</div>
+      ${[
+        {n:'Bath towels',v:680,c:'var(--danger)'},
+        {n:'King sheet sets',v:290,c:'var(--primary)'},
+        {n:'Queen sheet sets',v:240,c:'var(--info)'},
+        {n:'Pillowcases',v:520,c:'var(--purple)'},
+        {n:'Hand towels',v:380,c:'var(--warning)'},
+        {n:'Table linen (event)',v:120,c:'var(--accent)'},
+      ].map(r=>`
+        <div style="margin-bottom:10px">
+          <div class="between" style="margin-bottom:4px"><div style="font-weight:600;font-size:13px">${r.n}</div><div style="font-size:13px">${r.v}</div></div>
+          <div class="progress"><span style="width:${(r.v/680)*100}%;background:${r.c}"></span></div>
+        </div>`).join('')}
+    </div>
+  </div>
+
+  <div class="card card-pad">
+    <div class="card-title mb-12">Recommended pre-orders</div>
+    <table>
+      <thead><tr><th>Category</th><th>Recommended order</th><th>Schedule by</th><th>Reason</th><th></th></tr></thead>
+      <tbody>
+        <tr><td><strong>Bath towels</strong></td><td>200 pcs</td><td>Friday 10am</td><td class="text-muted">Saturday wedding event</td><td><button class="btn btn-primary btn-sm" onclick="toast('Pre-order scheduled','success')">Schedule</button></td></tr>
+        <tr><td><strong>Table linen</strong></td><td>120 pcs</td><td>Friday 2pm</td><td class="text-muted">Event setup</td><td><button class="btn btn-primary btn-sm" onclick="toast('Pre-order scheduled','success')">Schedule</button></td></tr>
+        <tr><td><strong>King sheet sets</strong></td><td>60 sets</td><td>Sunday 8am</td><td class="text-muted">Post-weekend turnover</td><td><button class="btn btn-primary btn-sm" onclick="toast('Pre-order scheduled','success')">Schedule</button></td></tr>
+      </tbody>
+    </table>
+  </div>`;
+}
+
+/* ====================================================================
+   SHARED PAGES
+==================================================================== */
+function orderHistory(){
+  const list = view==='hotel' ? ORDERS.filter(o=>o.hotelId===activeHotel.id) : ORDERS;
+  const sorted = [...list].sort((a,b)=>b.receivedAt-a.receivedAt);
+  return `
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Order history</h1>
+      <div class="page-sub">${sorted.length} orders · sortable, filterable</div>
+    </div>
+    <div class="row">
+      <select class="btn btn-secondary"><option>All time</option><option>This week</option><option>This month</option></select>
+      <button class="btn btn-secondary" onclick="toast('Exported','success')">Export CSV</button>
+    </div>
+  </div>
+  <div class="card table-wrap">
+    <table>
+      <thead><tr><th>Order</th><th>Date</th>${view==='laundry'?'<th>Hotel</th>':''}<th>Items</th><th>Status</th><th>Cycle time</th><th></th></tr></thead>
+      <tbody>
+        ${sorted.map(o=>{
+          const cycle = o.history.length>1 ? Math.round((o.history.at(-1).ts - o.history[0].ts)/60000) : 0;
+          return `<tr onclick="openOrder('${o.id}')">
+            <td><strong>${o.id}</strong></td>
+            <td>${new Date(o.receivedAt).toLocaleDateString()} ${new Date(o.receivedAt).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</td>
+            ${view==='laundry'?`<td>${o.hotelName}</td>`:''}
+            <td>${o.items.reduce((s,i)=>s+i.qty,0)} pcs</td>
+            <td><span class="pill ${statusClass(o.status)}">${STATUS_LABELS[o.status]}</span></td>
+            <td>${cycle>0?cycle+' min':'—'}</td>
+            <td><button class="btn btn-ghost btn-sm">Details →</button></td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>
+  </div>`;
+}
+
+function notificationsPage(){
+  const list = NOTIFICATIONS[view];
+  return `
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Notifications center</h1>
+      <div class="page-sub">${list.filter(n=>n.unread).length} unread · ${list.length} total</div>
+    </div>
+    <button class="btn btn-secondary" onclick="markAllRead();renderContent()">Mark all read</button>
+  </div>
+  <div class="card">
+    <div class="card-pad" style="padding:0">
+      ${list.map(n=>`
+        <div class="notif ${n.unread?'unread':''}" style="border-bottom:1px solid var(--border)">
+          <div class="notif-icon" style="background:var(--${n.color}-soft);color:var(--${n.color})">${svgIcon(n.icon)}</div>
+          <div class="notif-body">
+            <div class="notif-title">${n.title}</div>
+            <div class="notif-msg">${n.msg}</div>
+            <div class="notif-time">${n.time}</div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  </div>`;
+}
+
+/* ====================================================================
+   MODAL — Order details
+==================================================================== */
+function openOrder(id){
+  const o = ORDERS.find(x=>x.id===id); if(!o) return;
+  const flow = STATUS_FLOW_LAUNDRY;
+  const idx = flow.indexOf(o.status==='in-transit'?'completed':o.status);
+  const next = nextStatus(o.status);
+  const html = `
+    <div class="modal-bg" onclick="closeModal(event)">
+      <div class="modal" onclick="event.stopPropagation()">
+        <div class="modal-head">
+          <div>
+            <div class="modal-title">${o.id} · ${o.hotelName}</div>
+            <div class="text-muted" style="font-size:12px;margin-top:2px">Received ${timeAgo(o.receivedAt)} · ${o.items.reduce((s,i)=>s+i.qty,0)} items · ${o.totalKg}kg</div>
+          </div>
+          <button class="icon-btn" onclick="closeModal()">${svgIcon('plus','currentColor')}</button>
+        </div>
+        <div class="modal-body">
+          <div class="row" style="gap:8px;margin-bottom:14px">
+            <span class="pill ${statusClass(o.status)}">${STATUS_LABELS[o.status]}</span>
+            ${o.urgency!=='normal'?`<span class="pill ${o.urgency}">${o.urgency}</span>`:''}
+            ${o.delayed?'<span class="pill delayed">delayed</span>':''}
+            <div class="ml-auto" style="font-size:13px;font-weight:700;color:${o.delayed?'var(--danger)':'var(--text)'}">${formatEta(o.etaMin)}</div>
+          </div>
+          <div class="workflow">
+            ${flow.map((s,i)=>{
+              const k = i<idx?'done':i===idx?'current':'';
+              return `<div class="wf-step ${k}"><div class="wf-dot">${i<idx?'✓':i+1}</div><div class="wf-label">${STATUS_LABELS[s].split('/')[0].split(' ')[0]}</div></div>`;
+            }).join('')}
+          </div>
+          <div class="card" style="margin:14px 0">
+            <div class="card-head"><div class="card-title">Items</div></div>
+            <div class="card-pad">
+              ${o.items.map(i => {
+                const cat = LINEN_CATEGORIES.find(c=>c.id===i.cat);
+                return `<div class="between" style="padding:6px 0;border-bottom:1px solid var(--border)">
+                  <div>${cat.name}</div><div style="font-weight:700">${i.qty} ${cat.unit}</div></div>`;
+              }).join('')}
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div class="card-title">Activity log</div></div>
+            <div class="card-pad">
+              <div class="log">
+                ${[...o.history].reverse().map(h => `
+                  <div class="log-item">
+                    <div class="log-time">${new Date(h.ts).toLocaleString([], {hour:'2-digit',minute:'2-digit',month:'short',day:'numeric'})}</div>
+                    <div class="log-text"><strong>${STATUS_LABELS[h.status]}</strong> · ${h.actor}</div>
+                  </div>`).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-foot">
+          ${view==='laundry' && next ? `
+            <button class="btn btn-secondary" onclick="closeModal()">Close</button>
+            <button class="btn btn-success" onclick="advanceOrder('${o.id}',true)">${svgIcon('check')} Mark ${STATUS_LABELS[next]}</button>
+          `: `<button class="btn btn-primary" onclick="closeModal()">Close</button>`}
+        </div>
+      </div>
+    </div>`;
+  document.getElementById('modal-root').innerHTML = html;
+}
+function closeModal(e){ if(e && e.target!==e.currentTarget) return; document.getElementById('modal-root').innerHTML=''; }
+
+/* ====================================================================
+   ACTIONS
+==================================================================== */
+function setView(v){
+  view = v; page = 'dashboard';
+  document.getElementById('view-laundry').classList.toggle('active', v==='laundry');
+  document.getElementById('view-hotel').classList.toggle('active', v==='hotel');
+  document.getElementById('view-split').classList.toggle('active', v==='split');
+  // Toggle sidebar visibility for split mode
+  const main = document.querySelector('.main');
+  if(v==='split'){
+    main.style.gridTemplateColumns = '1fr';
+    document.getElementById('sidebar').style.display = 'none';
+  } else {
+    main.style.gridTemplateColumns = '220px 1fr';
+    document.getElementById('sidebar').style.display = '';
+  }
+  // Update user chip
+  if(v==='laundry'){
+    document.getElementById('user-avatar').textContent = 'CW';
+    document.getElementById('user-name').textContent = LAUNDRY.name;
+  } else if(v==='hotel'){
+    const initials = activeHotel.name.split(' ').map(w=>w[0]).slice(0,2).join('');
+    document.getElementById('user-avatar').textContent = initials;
+    document.getElementById('user-name').textContent = activeHotel.name;
+  } else {
+    document.getElementById('user-avatar').textContent = 'LL';
+    document.getElementById('user-name').textContent = 'Demo mode';
+  }
+  refreshNotifBadge();
+  renderSidebar(); renderContent();
+}
+function setPage(p){ page = p; renderSidebar(); renderContent(); }
+
+function switchHotel(id){
+  activeHotel = HOTELS.find(h=>h.id===id);
+  hotelInventory = makeHotelInventory();
+  setView('hotel');
+}
+
+function advanceOrder(id, fromModal=false){
+  const o = ORDERS.find(x=>x.id===id); if(!o) return;
+  const next = nextStatus(o.status);
+  if(!next) return;
+  o.status = next;
+  o.history.push({ ts: Date.now(), status: next, actor: 'You' });
+  // ETA shrinks as we progress
+  o.etaMin = Math.max(0, Math.round(o.etaMin * 0.7));
+  if(o.status==='completed'){ o.delayed=false; o.etaMin=0; }
+  toast(`${o.id} → ${STATUS_LABELS[next]}`, 'success');
+  // Push notification to hotel side
+  if(next==='ready' || next==='completed'){
+    NOTIFICATIONS.hotel.unshift({
+      id:'auto'+Date.now(), type:'completed', unread:true, time:'just now',
+      title: next==='completed'?'Linen completed and ready':'Order ready for dispatch',
+      msg: `${o.id} · ${o.items.reduce((s,i)=>s+i.qty,0)} items from ${LAUNDRY.name}`,
+      icon:'check', color:'success'
+    });
+  }
+  if(fromModal){ closeModal(); openOrder(o.id); }
+  refreshNotifBadge();
+  renderSidebar(); renderContent();
+}
+
+function submitRequest(){
+  const type = document.getElementById('req-type').value;
+  const prio = document.getElementById('req-prio').value.toLowerCase();
+  const cat  = document.getElementById('req-cat').value;
+  const qty  = parseInt(document.getElementById('req-qty').value)||40;
+  const notes= document.getElementById('req-notes').value;
+  const cmeta = LINEN_CATEGORIES.find(c=>c.id===cat);
+  const newOrder = makeOrder(activeHotel,'received', prio==='urgent'?'urgent':prio==='high'?'high':'normal',
+    [{cat:cat,qty:qty}], 0);
+  newOrder.notes = notes;
+  buildHistory(newOrder);
+  ORDERS.unshift(newOrder);
+  // Push notif to laundry
+  NOTIFICATIONS.laundry.unshift({
+    id:'r'+Date.now(), type:prio==='urgent'?'urgent':'order', unread:true, time:'just now',
+    title: prio==='urgent' ? `Urgent request — ${type}` : `New request — ${type}`,
+    msg: `${activeHotel.name} · ${qty} × ${cmeta.name}${notes?' · '+notes.slice(0,40):''}`,
+    icon: prio==='urgent'?'zap':'package', color: prio==='urgent'?'danger':'info'
+  });
+  toast(`Request sent to ${LAUNDRY.name}`, 'success', `Order ${newOrder.id} created`);
+  refreshNotifBadge();
+  setPage('orders');
+}
+function useTemplate(t){
+  document.getElementById('req-type').value = t;
+  if(t==='Urgent restock') document.getElementById('req-prio').value='Urgent';
+  toast(`Template loaded: ${t}`,'info');
+}
+
+/* ====================================================================
+   SURGE SCENARIO — the demo button
+==================================================================== */
+function triggerSurge(){
+  if(surgeFired) { toast('Surge already active', 'warning'); return; }
+  surgeFired = true;
+  document.getElementById('surge-btn').classList.add('spent');
+
+  // Bump utilization
+  LAUNDRY.washersInUse = 8;
+  LAUNDRY.dryersInUse  = 6;
+  LAUNDRY.loadKgPerHr  = 175;
+
+  // Add 3 urgent orders from Harborview Hotel + 2 from Grand Plaza
+  const surgeOrders = [
+    makeOrder(HOTELS[3],'received','urgent',[{cat:'bath',qty:200},{cat:'pillow',qty:160},{cat:'king',qty:60}], 0),
+    makeOrder(HOTELS[3],'received','urgent',[{cat:'duvet',qty:30},{cat:'queen',qty:50}], 0),
+    makeOrder(HOTELS[3],'received','urgent',[{cat:'table',qty:80},{cat:'napkin',qty:200}], 0),
+    makeOrder(HOTELS[0],'received','high',  [{cat:'bath',qty:140},{cat:'hand',qty:80}], 0),
+    makeOrder(HOTELS[0],'received','high',  [{cat:'queen',qty:60},{cat:'pillow',qty:100}], 0),
+  ];
+  surgeOrders.forEach(buildHistory);
+  ORDERS.unshift(...surgeOrders);
+
+  // Mark another as delayed
+  const w = ORDERS.find(o=>o.status==='washing'); if(w){ w.delayed=true; w.etaMin = -15; }
+
+  // Push notifications to both sides
+  NOTIFICATIONS.laundry.unshift(
+    { id:'sg1', type:'urgent', unread:true, time:'just now',
+      title:'⚡ SURGE: 3 urgent orders incoming', msg:'Harborview Hotel — VIP event tonight (200 guests)', icon:'zap', color:'danger' },
+    { id:'sg2', type:'urgent', unread:true, time:'just now',
+      title:'Capacity at 100%', msg:'All 8 washers in use · queue building · re-allocate staff', icon:'gauge', color:'warning' },
+    { id:'sg3', type:'order', unread:true, time:'just now',
+      title:'2 high-priority from Grand Plaza', msg:'Linked to corporate booking 14:00 check-in batch', icon:'package', color:'info' },
+  );
+  NOTIFICATIONS.hotel.unshift(
+    { id:'sh1', type:'process', unread:true, time:'just now',
+      title:'Urgent orders confirmed', msg:'3 urgent orders accepted by Crystal Wash · ETA 2h 10m', icon:'check', color:'success' },
+    { id:'sh2', type:'delayed', unread:true, time:'just now',
+      title:'Earlier order may delay 15 min', msg:'ORD-1043 affected by capacity surge · pushed to priority', icon:'warning', color:'warning' },
+  );
+
+  toast('⚡ Surge scenario triggered','danger','Harborview event spike + capacity 100%');
+  refreshNotifBadge();
+  renderSidebar(); renderContent();
+}
+
+/* ====================================================================
+   NOTIFICATION HELPERS
+==================================================================== */
+function refreshNotifBadge(){
+  const listKey = view==='split' ? 'laundry' : view;
+  const list = NOTIFICATIONS[listKey];
+  const unread = list.filter(n=>n.unread).length
+    + (view==='split' ? NOTIFICATIONS.hotel.filter(n=>n.unread).length : 0);
+  const badge = document.getElementById('notif-badge');
+  badge.textContent = unread;
+  badge.style.display = unread>0 ? 'flex' : 'none';
+  document.getElementById('notif-context').textContent =
+    view==='laundry' ? LAUNDRY.name : view==='hotel' ? activeHotel.name : 'Both sides';
+}
+function toggleNotif(){
+  const p = document.getElementById('notif-panel');
+  p.classList.toggle('hidden');
+  if(!p.classList.contains('hidden')){ renderNotifPanel(); }
+}
+function renderNotifPanel(){
+  const list = NOTIFICATIONS[view];
+  document.getElementById('notif-list').innerHTML = list.map(n=>`
+    <div class="notif ${n.unread?'unread':''}">
+      <div class="notif-icon" style="background:var(--${n.color}-soft);color:var(--${n.color})">${svgIcon(n.icon)}</div>
+      <div class="notif-body">
+        <div class="notif-title">${n.title}</div>
+        <div class="notif-msg">${n.msg}</div>
+        <div class="notif-time">${n.time}</div>
+      </div>
+    </div>`).join('');
+}
+function markAllRead(){
+  NOTIFICATIONS[view].forEach(n=>n.unread=false);
+  refreshNotifBadge(); renderNotifPanel();
+}
+
+/* ====================================================================
+   TOASTS
+==================================================================== */
+function toast(title, kind='success', msg=''){
+  const stack = document.getElementById('toast-stack');
+  const el = document.createElement('div');
+  el.className = `toast ${kind}`;
+  el.innerHTML = `<div>${kindIcon(kind)}</div><div><div class="toast-title">${title}</div>${msg?`<div class="toast-msg">${msg}</div>`:''}</div>`;
+  stack.appendChild(el);
+  setTimeout(()=> el.style.opacity='0', 4500);
+  setTimeout(()=> el.remove(), 5000);
+}
+function kindIcon(k){
+  const c = k==='success'?'var(--success)':k==='warning'?'var(--warning)':k==='danger'?'var(--danger)':'var(--info)';
+  return `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.2"><circle cx="12" cy="12" r="10"/></svg>`;
+}
+
+/* ====================================================================
+   UTILITIES
+==================================================================== */
+function statusClass(s){ return s.replace('/','-'); }
+function formatEta(min){
+  if(min<=0) return Math.abs(min)+' min overdue';
+  if(min<60) return min+' min';
+  const h = Math.floor(min/60), m = min%60;
+  return `${h}h ${m}m`;
+}
+function timeAgo(ts){
+  const d = Math.round((Date.now()-ts)/60000);
+  if(d<1) return 'just now';
+  if(d<60) return d+' min ago';
+  if(d<1440) return Math.floor(d/60)+'h ago';
+  return Math.floor(d/1440)+'d ago';
+}
+function nowLabel(){
+  return new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+}
+
+/* ====================================================================
+   LIVE TICKER — ETAs decrement in real-time
+==================================================================== */
+setInterval(() => {
+  // Decrement ETAs for in-progress orders
+  ORDERS.forEach(o=>{
+    if(!['completed','in-transit'].includes(o.status) && o.etaMin > -120){
+      o.etaMin -= 1;
+      if(o.etaMin < 0 && !o.delayed){ o.delayed = true; }
+    }
+  });
+  // Re-render only if we're on a page that displays ETA
+  if(['dashboard','orders'].includes(page) || view==='split') renderContent();
+}, 12000);
+
+/* ====================================================================
+   BOOT
+==================================================================== */
+function init(){
+  setView('laundry');
+  refreshNotifBadge();
+  // close notif panel on outside click
+  document.addEventListener('click', e => {
+    const p = document.getElementById('notif-panel');
+    const b = document.getElementById('bell-btn');
+    if(!p.contains(e.target) && !b.contains(e.target)) p.classList.add('hidden');
+  });
+}
+init();
+</script>
+</body>
+</html>
